@@ -1,0 +1,289 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avengers: Doomsday Countdown</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .background {
+            position: fixed;
+            inset: 0;
+            background:
+                linear-gradient(rgba(0,0,0,.48), rgba(0,0,0,.70)),
+                url("https://i.imgur.com/vukJRT8.png");
+            background-size: cover;
+            background-position: center;
+            transform: scale(1.02);
+        }
+
+        .container {
+            position: relative;
+            height: 100%;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .title {
+            font-size: clamp(18px, 3vw, 30px);
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            color: rgba(255,255,255,.65);
+            margin-bottom: 24px;
+        }
+
+        .timer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(5px, 1.4vw, 20px);
+            font-size: clamp(30px, 6vw, 62px);
+            font-weight: 800;
+            letter-spacing: 3px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: clamp(45px, 9vw, 100px);
+        }
+
+        .unit span {
+            line-height: 1.1;
+        }
+
+        .unit small {
+            font-size: clamp(9px, 1.1vw, 14px);
+            font-weight: 400;
+            letter-spacing: 3px;
+            margin-top: 12px;
+            color: rgba(255,255,255,.7);
+        }
+
+        .separator {
+            opacity: .6;
+            padding-bottom: 20px;
+        }
+
+        .sound-button {
+            position: absolute;
+            bottom: 28px;
+            padding: 10px 16px;
+            color: rgba(255,255,255,.75);
+            background: rgba(0,0,0,.35);
+            border: 1px solid rgba(255,255,255,.18);
+            border-radius: 30px;
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .sound-button:hover {
+            background: rgba(255,255,255,.1);
+            color: #fff;
+        }
+
+        @media (max-width: 480px) {
+            .title {
+                letter-spacing: 1px;
+            }
+
+            .subtitle {
+                font-size: 10px;
+                letter-spacing: 3px;
+            }
+
+            .timer {
+                gap: 3px;
+                letter-spacing: 1px;
+            }
+
+            .unit small {
+                letter-spacing: 1px;
+                margin-top: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="background"></div>
+
+    <main class="container">
+        <h1 class="title">AVENGERS: DOOMSDAY COUNTDOWN</h1>
+        <p class="subtitle">DOOMSDAY IS COMING</p>
+
+        <div class="timer" id="timer">
+            <div class="unit">
+                <span id="months">00</span>
+                <small>MONTHS</small>
+            </div>
+
+            <div class="separator">:</div>
+
+            <div class="unit">
+                <span id="days">00</span>
+                <small>DAYS</small>
+            </div>
+
+            <div class="separator">:</div>
+
+            <div class="unit">
+                <span id="hours">00</span>
+                <small>HOURS</small>
+            </div>
+
+            <div class="separator">:</div>
+
+            <div class="unit">
+                <span id="minutes">00</span>
+                <small>MIN</small>
+            </div>
+
+            <div class="separator">:</div>
+
+            <div class="unit">
+                <span id="seconds">00</span>
+                <small>SEC</small>
+            </div>
+        </div>
+
+        <button class="sound-button" id="soundButton">
+            🔇 ENABLE TICK SOUND
+        </button>
+    </main>
+
+    <audio id="tickSound" src="tick.mp3" preload="auto"></audio>
+
+    <script>
+        // Target: December 18, 2026, 12:00 AM Bangladesh time
+        const targetDate = new Date("2026-12-18T00:00:00+06:00");
+
+        const elements = {
+            months: document.getElementById("months"),
+            days: document.getElementById("days"),
+            hours: document.getElementById("hours"),
+            minutes: document.getElementById("minutes"),
+            seconds: document.getElementById("seconds")
+        };
+
+        const tickSound = document.getElementById("tickSound");
+        const soundButton = document.getElementById("soundButton");
+
+        let soundEnabled = false;
+        let lastSecond = -1;
+
+        function pad(number) {
+            return String(number).padStart(2, "0");
+        }
+
+        function updateCountdown() {
+            const now = new Date();
+            let remaining = targetDate - now;
+
+            if (remaining <= 0) {
+                Object.values(elements).forEach(el => el.textContent = "00");
+                document.querySelector(".subtitle").textContent = "DOOMSDAY HAS ARRIVED";
+                return;
+            }
+
+            // Calculate calendar months
+            let cursor = new Date(now);
+            let months = 0;
+
+            while (true) {
+                let nextMonth = new Date(cursor);
+                nextMonth.setMonth(nextMonth.getMonth() + 1);
+
+                if (nextMonth > targetDate) break;
+
+                if (nextMonth > now && nextMonth <= targetDate) {
+                    cursor = nextMonth;
+                    months++;
+                } else {
+                    break;
+                }
+            }
+
+            remaining = targetDate - cursor;
+
+            const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
+            remaining -= days * (1000 * 60 * 60 * 24);
+
+            const hours = Math.floor(remaining / (1000 * 60 * 60));
+            remaining -= hours * (1000 * 60 * 60);
+
+            const minutes = Math.floor(remaining / (1000 * 60));
+            remaining -= minutes * (1000 * 60);
+
+            const seconds = Math.floor(remaining / 1000);
+
+            elements.months.textContent = pad(months);
+            elements.days.textContent = pad(days);
+            elements.hours.textContent = pad(hours);
+            elements.minutes.textContent = pad(minutes);
+            elements.seconds.textContent = pad(seconds);
+
+            // Play one tick each second when enabled
+            if (soundEnabled && seconds !== lastSecond) {
+                tickSound.currentTime = 0;
+                tickSound.play().catch(() => {});
+            }
+
+            lastSecond = seconds;
+        }
+
+        soundButton.addEventListener("click", () => {
+            soundEnabled = !soundEnabled;
+
+            if (soundEnabled) {
+                tickSound.play().then(() => {
+                    tickSound.pause();
+                    tickSound.currentTime = 0;
+                }).catch(() => {});
+
+                soundButton.textContent = "🔊 TICK SOUND ENABLED";
+            } else {
+                tickSound.pause();
+                soundButton.textContent = "🔇 ENABLE TICK SOUND";
+            }
+        });
+
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    </script>
+
+</body>
+</html>
